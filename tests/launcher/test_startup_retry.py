@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import yaml
 
@@ -33,7 +34,8 @@ signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 if name == "pgrep":
     sys.exit(1)
 if name == "hmi_tui":
-    print("robot=g1 state=POWER_OFF online=1")
+    phase = "WARMING" if (root / "teleop").exists() else "READY"
+    print("robot=g1 state=POWER_OFF online=1 planner=pico_teleop:" + phase)
     sys.exit(0)
 if name == "run_driver_g1.sh":
     count_file = root / "attempts"
@@ -60,6 +62,9 @@ elif name == "run_control_g1.sh":
     os.write(ready_fd, b"ready\n")
 elif name == "run_hmi_g1.sh" and case == "hmi_failure":
     sys.exit(1)
+elif name == "run_pico_g1.sh":
+    with (root / "pico.started").open("a") as started:
+        started.write(" ".join(sys.argv[1:]) + "\n")
 elif name == "hmi_gamepad":
     (root / "gamepad.started").touch()
     sys.exit(24)
@@ -180,6 +185,33 @@ class StartupTest(unittest.TestCase):
         self.wait_for(lambda: (self.root / "gamepad.started").exists())
         time.sleep(0.3)
         self.assertIsNone(self.process.poll(), "Optional client failure must not terminate core processes")
+
+    def test_selecting_the_teleoperation_starts_pico_once(self):
+        binary = self.root / "output/staging/bin"
+        shutil.copy(PACKAGE / "scripts/start_pico_on_demand.py", binary)
+        (binary / "pico_runtime").symlink_to("/bin/true")
+        fake = binary / "run_pico_g1.sh"
+        fake.write_text(FAKE_RUNTIME, encoding="utf-8")
+        fake.chmod(0o755)
+        started = self.root / "pico.started"
+        with mock.patch.dict(os.environ, G1_PICO_ARGS="--listen 192.0.2.1 --peer 192.0.2.2"):
+            self.start("teleop")
+        self.wait_for(self.ready)
+        time.sleep(1.5)
+        self.assertFalse(started.exists())
+        (self.root / "teleop").touch()
+        self.wait_for(started.exists)
+        (self.root / "teleop").unlink()
+        time.sleep(1)
+        (self.root / "teleop").touch()
+        time.sleep(1.5)
+        self.assertEqual(started.read_text(), "--listen 192.0.2.1 --peer 192.0.2.2\n")
+        begin = time.monotonic()
+        self.stop()
+        self.assertLess(time.monotonic() - begin, 3)
+        left = subprocess.run(["/usr/bin/pgrep", "-f", str(binary)],  # noqa: S603
+                              capture_output=True, check=False, text=True)
+        self.assertEqual(left.stdout, "")
 
     def test_runtime_failure_never_retries(self):
         self.start("runtime_failure")

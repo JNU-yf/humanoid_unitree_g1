@@ -50,6 +50,18 @@ output/staging/bin/run_pico_g1.sh --listen LOCAL_IP --peer PICO_IP
 遥操期间保持头显应用在前台，头显要处于追踪状态。手柄位姿不参与机器人动作，手柄只用来按键停止。
 已发布的头显应用不上报手柄的追踪状态，手柄丢失时 `pico_runtime` 看不出来，遥操会继续。
 
+### 自动启动
+
+`run_g1.sh` 会在操作员启动“遥操”后自动启动 `pico_runtime`，不需要另开终端。连接参数写在环境变量 `G1_PICO_ARGS` 中：
+
+```bash
+export G1_PICO_ARGS='--listen LOCAL_IP --peer PICO_IP'
+output/staging/bin/run_g1.sh --real
+```
+
+不设置时使用厂商服务。第一次启动“遥操”后头显才能连接，之后 `pico_runtime` 保持运行，再次遥操时不用重连，
+它随 `run_g1.sh` 一起退出。输出在本次启动日志目录的 `pico.log`。已经手动运行 `run_pico_g1.sh` 时不会重复启动。
+
 ## 在一台 PC 上运行
 
 PC 不支持默认的 K3 FP16 解码器，先生成一份使用 FP32 解码器的配置：
@@ -91,7 +103,7 @@ K3 上（Bianbu 4.0.6）回放一段 48 秒的录制、由 PC 仿真时，跟随
 
 1. 在网页接管控制权，依次进入 DAMP、HOME、ZERO、RL，切到“SONIC 运控”。
 2. 在“交互动作”中选择“遥操”，点“播放”。终端界面按 `A` 打开同一个列表。
-3. 在 30 秒内站直并保持半秒，机器人开始跟随。操作员此时的朝向对应机器人此时的朝向。
+3. 在 60 秒内连接头显、站直并保持半秒，机器人开始跟随。操作员此时的朝向对应机器人此时的朝向。
 4. 结束时，操作员同时按下两个手柄的 A、B、X、Y，机器人立即停止跟随，回到待命。
    网页上点“播放”旁的取消按钮、终端界面按 `C`，效果相同。
 
@@ -121,7 +133,7 @@ K3 上（Bianbu 4.0.6）回放一段 48 秒的录制、由 PC 仿真时，跟随
 
 | 配置项 | 默认值 | 作用 |
 | --- | --- | --- |
-| `motion_planners.pico_teleop.first_chunk_timeout` | 30 | 启动后等待操作员站直的时间，单位秒 |
+| `motion_planners.pico_teleop.first_chunk_timeout` | 60 | 启动后等待操作员站直的时间，单位秒 |
 | `motion_planners.pico_teleop.hold_timeout` | 0.1 | 姿态窗口过期后继续沿用的时间，单位秒。调大可以容忍更长的断流，机器人也会更晚停下 |
 | `pico_runtime.stride_gain.back`、`side` | 0.3、0.5 | 后退和侧移时把步幅放大 30% 和 50%，范围 0 到 1，0 为原样跟随 |
 | `pico_runtime.sdk_library` | 无 | 客户端库路径，`--sdk` 优先 |

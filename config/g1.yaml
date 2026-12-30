@@ -553,7 +553,7 @@ motion_planners:
     # 跨机时，绑定的地址改成 tcp://*:端口，连接的地址改成对端 IP。
     state_endpoint: "tcp://127.0.0.1:5585"    # 机器人状态（绑定）
     action_endpoint: "tcp://127.0.0.1:5586"   # pico_runtime 的窗口地址（连接）
-    first_chunk_timeout: 30                   # 留给操作员站好
+    first_chunk_timeout: 60                   # 留给操作员连接头显并站好
     hold_timeout: 0.1
 
 # ============================================================
