@@ -32,6 +32,7 @@ install(PROGRAMS
     scripts/run_control_g1.sh
     scripts/run_hmi_g1.sh
     scripts/run_vla_g1.sh
+    scripts/run_pico_g1.sh
     scripts/run_sim2sim_g1.sh
     scripts/download_models_g1.sh
     scripts/g1-agent
