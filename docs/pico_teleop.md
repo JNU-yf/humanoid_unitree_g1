@@ -107,8 +107,9 @@ K3 上（Bianbu 4.0.6）回放一段 48 秒的录制、由 PC 仿真时，跟随
 | `pico_runtime.sdk_library` | 无 | 客户端库路径，`--sdk` 优先 |
 | `pico_runtime.device` | 无 | 头显序列号，服务上连着多台头显时必须指定，`--device` 优先 |
 
-`g1.yaml` 的 `brain_runtime` 属于移动操作的 `vla_runtime`。`run_pico_g1.sh` 每次启动时生成一份指向
-PICO 的副本 `~/.local/state/humanoid-operator/g1/g1-pico.yaml`，无需手动切换。
+`g1.yaml` 的 `brain_runtime` 属于移动操作的 `vla_runtime`。`run_pico_g1.sh` 每次启动时在
+`~/.local/state/humanoid-operator/g1/` 生成一份指向 PICO 的副本，无需手动切换。`G1_CONFIG` 指定的
+每份配置各有自己的副本。
 
 ## 录制与回放
 
