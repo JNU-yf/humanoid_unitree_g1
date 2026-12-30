@@ -124,6 +124,7 @@ python3 -B application/native/humanoid_unitree_g1/tests/policies/test_runtime.py
 `--pico-replay <文件>` 在仿真启动后运行 `run_pico_g1.sh --replay`，录制由 `run_pico_g1.sh --trace` 生成，
 日志在输出目录的 `pico.log`。它不能与 `--vla-replay` 同时使用，`cancel` 要排在录制播完之前。在 PC 上用 `G1_CONFIG` 指定
 使用 FP32 解码器的配置，见 [PICO 全身遥操说明](../../docs/pico_teleop.md#在一台-pc-上运行)。
+两种回放的进程报错退出时测试失败，即使策略序列没有用到它。
 
 机器同时有其他重负载时，SONIC v1.1 的推理可能超过 `rl_safety.inference_deadline_s`（20 ms），
 连续超时后报 `policy/command_timeout` 并进入 SAFETY。遇到这类失败先看

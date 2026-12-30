@@ -195,6 +195,9 @@ def main(argv=None):
                 [str(build / "test_switch_client"), str(config_path), str(connection), *args.policies],
                 env=environment, check=True,
                 timeout=60 + (config["hmi"]["request_timeout"] + 10) * len(args.policies) + extra_time)
+            # The process may still run, or have ended with 0 after the last recorded frame.
+            if brain and brain.poll():
+                raise RuntimeError(f"The replay process failed; inspect {brain_log_name}")
         finally:
             if brain and brain.poll() is None:
                 brain.send_signal(signal.SIGINT)
