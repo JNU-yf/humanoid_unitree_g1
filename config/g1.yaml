@@ -539,7 +539,7 @@ motion_planners:
         - {group: 抽屉柜, key: close_drawer, sim_goal: 2, display_name: 关抽屉, aliases: [关上抽屉, 关闭抽屉, 把抽屉关上], instruction: "Close the dresser drawer closest to the desk."}
 
   # 戴 PICO 的操作员带动机器人全身。pico_runtime 进程把人体姿态窗口发给本规划器，由 SONIC 运控跟踪。
-  # 操作员站直半秒后开始跟踪；身体数据中断约 0.2 秒，规划器退出并回到待命。
+  # 操作员站直半秒后开始跟踪；身体数据中断后，规划器在约 0.2 秒内退出并回到待命。
   # SONIC 的交互动作“遥操”（sonic_actions.pico_teleop）启动的就是它。
   pico_teleop:
     display_name: PICO 全身遥操
