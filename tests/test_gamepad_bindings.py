@@ -250,8 +250,10 @@ class GamepadBindingsTest(unittest.TestCase):
         self.assertTrue(planner["instruction"])
         self.assertEqual(planner["reference_type"], "smpl_window/v1")
         self.assertEqual(brain["reference_type"], planner["reference_type"])
-        self.assertEqual(planner["state_endpoint"].replace("*", "127.0.0.1"), brain["state_endpoint"])
-        self.assertEqual(brain["action_endpoint"].replace("*", "127.0.0.1"), planner["action_endpoint"])
+        # Both processes run on one machine, so the robot state and the operator's poses stay on it.
+        for key in ("state_endpoint", "action_endpoint"):
+            self.assertEqual(planner[key], brain[key])
+            self.assertTrue(planner[key].startswith("tcp://127.0.0.1:"))
         # Both ends name the port, and no other stream uses it.
         settings = yaml.safe_dump(self.config)
         for endpoint in (planner["state_endpoint"], planner["action_endpoint"]):

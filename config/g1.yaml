@@ -548,8 +548,10 @@ motion_planners:
     category: realtime
     enabled_in: [sim]
     instruction: follow                       # brain 规划器启动时必填；pico_runtime 不使用内容
-    state_endpoint: "tcp://*:5585"            # 机器人状态（绑定）
-    action_endpoint: "tcp://127.0.0.1:5586"   # pico_runtime 的窗口地址；跨机时改成对端 IP
+    # pico_runtime 与控制进程在同一台设备，两路都只监听本机。
+    # 跨机时，绑定的地址改成 tcp://*:端口，连接的地址改成对端 IP。
+    state_endpoint: "tcp://127.0.0.1:5585"    # 机器人状态（绑定）
+    action_endpoint: "tcp://127.0.0.1:5586"   # pico_runtime 的窗口地址（连接）
     first_chunk_timeout: 30                   # 留给操作员站好
     hold_timeout: 0.1
 
@@ -600,8 +602,8 @@ vla_runtime:
 # {source: pico, planner: pico_teleop}；本文件的 brain_runtime 仍留给 vla_runtime。
 pico_runtime:
   reference_type: smpl_window/v1
-  state_endpoint: "tcp://127.0.0.1:5585"   # pico_teleop 规划器的状态地址；跨机时改成对端 IP
-  action_endpoint: "tcp://*:5586"
+  state_endpoint: "tcp://127.0.0.1:5585"   # pico_teleop 规划器的状态地址（连接）
+  action_endpoint: "tcp://127.0.0.1:5586"  # 窗口发布地址（绑定）
   request_gap: 0                           # 每份机器人状态都回一个窗口
   state_timeout: 1.0
   stride_gain: {back: 0.3, side: 0.5}      # 后退和侧移时把步幅放大 30% 和 50%；0 为原样跟随

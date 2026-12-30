@@ -57,7 +57,7 @@ output/staging/bin/run_pico_g1.sh --replay recording.jsonl     # 终端 2：回�
 | K3 | `run_control_g1.sh`、`run_pico_g1.sh` |
 
 两端 `config/g1.yaml` 的 `transport.type` 都设为 `udp`，`driver_ip` 和 `hmi_ip` 填 PC 地址，
-`control_ip` 填 K3 地址。`pico_runtime` 与控制进程在同一台设备，两者的端点保持 `127.0.0.1`。
+`control_ip` 填 K3 地址。`pico_runtime` 与控制进程在同一台设备，两者之间的端点只监听 `127.0.0.1`，不用修改。
 
 启动前确认 K3 上有 `libonnxruntime_spacemit_cpu_ops.so`，默认的 FP16 解码器需要它。`spacemit-onnxruntime`
 2.0.8+20261202 不含这个库，2.0.8+20261215 含有。
