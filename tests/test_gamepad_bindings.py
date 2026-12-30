@@ -246,7 +246,7 @@ class GamepadBindingsTest(unittest.TestCase):
         planner = self.config["motion_planners"]["pico_teleop"]
         brain = self.config["pico_runtime"]
         self.assertEqual((planner["type"], planner["category"]), ("brain", "realtime"))
-        self.assertEqual(planner["enabled_in"], ["sim"])
+        self.assertEqual(planner["enabled_in"], ["sim", "real"])
         self.assertTrue(planner["instruction"])
         self.assertEqual(planner["reference_type"], "smpl_window/v1")
         self.assertEqual(brain["reference_type"], planner["reference_type"])
@@ -262,7 +262,7 @@ class GamepadBindingsTest(unittest.TestCase):
         catalog = self.config["sonic_actions"]
         self.assertEqual(catalog["action_names"][:2], ["standing", "pico_teleop"])
         self.assertEqual(catalog["actions"]["pico_teleop"],
-                         {"display_name": "遥操", "planner": "pico_teleop", "enabled_in": ["sim"]})
+                         {"display_name": "遥操", "planner": "pico_teleop", "enabled_in": ["sim", "real"]})
         sonic = self.config["rl_policy"]["onnx_infer"]["policies"]["sonic"]["policy_adapter"]
         self.assertEqual(sonic["catalog"], "sonic_actions")
         self.assertIn("pico_teleop", sonic["planners"])

@@ -213,6 +213,7 @@ audio_prompts:
     policy.sonic: sonic_mode.wav
     planner.sonic_planner: sonic_planner_mode.wav
     planner.bfm_stick: bfm_stick.wav
+    planner.pico_teleop: pico_teleop.wav
     policy.supermimic_mode: supermimic_mode.wav
     policy.hiking: hiking_mode.wav
     policy.bfm_zero: bfm_zero_mode.wav
@@ -546,7 +547,7 @@ motion_planners:
     type: brain
     reference_type: smpl_window/v1
     category: realtime
-    enabled_in: [sim]
+    enabled_in: [sim, real]
     instruction: follow                       # brain 规划器启动时必填；pico_runtime 不使用内容
     # pico_runtime 与控制进程在同一台设备，两路都只监听本机。
     # 跨机时，绑定的地址改成 tcp://*:端口，连接的地址改成对端 IP。
@@ -676,7 +677,7 @@ sonic_actions:
       motion_fps: 50
       loop: false
     # 没有动作文件，由 motion_planners.pico_teleop 执行；只在接受该规划器的 SONIC 策略中出现。
-    pico_teleop: {display_name: 遥操, planner: pico_teleop, enabled_in: [sim]}
+    pico_teleop: {display_name: 遥操, planner: pico_teleop, enabled_in: [sim, real]}
     slow_walk:
       display_name: 慢走
       file: policy/sonic/references/slow_walk
