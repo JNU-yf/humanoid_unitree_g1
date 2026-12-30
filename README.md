@@ -128,7 +128,7 @@ output/staging/bin/run_pico_g1.sh --replay recording.jsonl     # 终端 2：回�
 头显设置、PC 与 K3 的分工、断流处理和录制见 [PICO 全身遥操说明](docs/pico_teleop.md)。
 
 该规划器依赖 `HUMANOID_ENABLE_BRAIN`，默认随 `HUMANOID_ENABLE_PERCEPTION` 开启。关闭它编译时，
-须从 `config/g1.yaml` 中 `sonic` 的 `policy_adapter.planners` 去掉 `pico_teleop`，否则 SONIC 运控无法加载。
+SONIC 运控和其他交互动作照常可用，启动“遥操”会提示这个构建没有该规划器，机器人留在待命。
 
 ## 快速开始
 
