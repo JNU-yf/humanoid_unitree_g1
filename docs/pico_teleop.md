@@ -4,12 +4,12 @@
 目前只在仿真启用，没有在实机上验证。
 
 ```text
-PICO 头显 ──► XRoboToolkit 服务 ──► pico_runtime ── 姿态窗口 ──► “PICO 全身遥操”规划器 ──► SONIC 运控
+PICO 头显 ── TCP 直连或厂商服务 ──► pico_runtime ── 姿态窗口 ──► “PICO 全身遥操”规划器 ──► SONIC 运控
                                          ▲                              │
                                          └────────── 机器人状态 ◄───────┘
 ```
 
-`pico_runtime` 从本机的 XRoboToolkit 服务读取 24 个身体关节，判断操作员是否站直，平滑后按 20 ms
+`pico_runtime` 从头显应用或本机厂商服务读取 24 个身体关节，判断操作员是否站直，平滑后按 20 ms
 间隔取最近 10 帧，作为 `smpl_window/v1` 发给控制进程里的规划器。
 消息格式和处理过程见 `humanoid_common` 的 README“PICO 全身遥操（pico_runtime）”。
 
@@ -20,11 +20,27 @@ PICO 头显 ──► XRoboToolkit 服务 ──► pico_runtime ── 姿态�
 | 项目 | 要求 |
 | --- | --- |
 | SONIC 模型 | 用 `download_models_g1.sh` 下载，放在运行控制进程的设备上 |
-| XRoboToolkit 服务 | 与 `pico_runtime` 运行在同一台设备。安装方法见 [XRoboToolkit PC Service](https://github.com/XR-Robotics/XRoboToolkit-PC-Service)，K3 需从源码构建 riscv64 版本 |
-| `libPXREARobotSDK.so` | 该服务的客户端库，按厂商条款使用，SDK 不附带。默认依次查找系统库路径和 `/opt/apps/roboticsservice/SDK/x64/`，其他位置用 `--sdk` 或 `pico_runtime.sdk_library` 指定 |
-| 头显应用 | 打开 Head 和 Controller，把 `PICO Motion Tracker - Mode` 设为 `Body`，完成全身标定后打开 `Send` |
+| TCP 直连 | 在 common 构建时启用 `HUMANOID_ENABLE_BRAIN`，接收端已编入 `pico_runtime`，不需要装厂商服务或客户端库 |
+| XRoboToolkit 服务（仅厂商模式） | 与 `pico_runtime` 运行在同一台设备。安装方法见 [XRoboToolkit PC Service](https://github.com/XR-Robotics/XRoboToolkit-PC-Service)，K3 需从源码构建 riscv64 版本 |
+| `libPXREARobotSDK.so`（仅厂商模式） | 该服务的客户端库，按厂商条款使用，SDK 不附带。默认依次查找系统库路径和 `/opt/apps/roboticsservice/SDK/x64/`，其他位置用 `--sdk` 或 `pico_runtime.sdk_library` 指定 |
+| 头显应用 | 打开 Head 和 Controller，把 `PICO Motion Tracker - Mode` 设为全身模式（Full Body），完成全身标定后打开 `Send` |
 
-服务同一时间只向一个程序发送数据，启动 `pico_runtime` 前先退出其他读取头显的程序。
+### 选择头显连接方式
+
+- **直连**。在运行 `pico_runtime` 的设备上执行下面的命令，把 `LOCAL_IP` 换成本机能被头显访问的 IPv4，
+  `PICO_IP` 换成头显的 IPv4。头显应用的 PC 主机 IP 填同一个 `LOCAL_IP`，启动接收端后再连接。
+  端口为 TCP 63901。先退出占用该端口的 XRoboToolkit 服务，配置里不要设置 `sdk_library`。
+- **厂商服务**。先启动 XRoboToolkit 服务，再运行不带 `--listen` 的启动脚本。服务只向一个程序发送数据。
+  若 SDK 不在默认路径，用 `--sdk` 指定动态库。
+
+```bash
+output/staging/bin/run_pico_g1.sh --listen LOCAL_IP --peer PICO_IP
+```
+
+直连仅用于仿真，支持一台头显。监听地址不能填 `0.0.0.0`。省略 `--peer` 时允许任意来源连接。
+`--device` 可进一步限定序列号。协议不带认证和加密，只在可信网络使用。
+断开后可以重新连接。网页遥控和人体姿态窗口仍走原有接口。
+
 遥操期间保持头显应用在前台，头显和两只手柄都要处于追踪状态。
 
 旧版头显应用不发送手柄的追踪状态，`pico_runtime` 会拒绝这种数据。仿真中可以加
@@ -42,14 +58,14 @@ output/staging/bin/run_g1.sh --sim --no-tui                    # 终端 1
 output/staging/bin/run_pico_g1.sh --replay recording.jsonl     # 终端 2：回放录制，不需要头显
 ```
 
-接头显时，终端 2 改为 `run_pico_g1.sh`，旧版头显应用再加 `--legacy-controller-sim`。
+接头显时，终端 2 换成[上面的连接命令](#选择头显连接方式)。旧版头显应用缺少手柄追踪状态时再加 `--legacy-controller-sim`。
 
 跟随人体姿态时，SONIC 的编码器比播放动作时慢，在测试 PC 上每步多 3～5 ms。每步推理须在 20 ms 内完成，
 运行期间不要在同一台 PC 上编译或运行其他重负载。
 
 ## PC 与 K3 分工
 
-头显连接 K3，由 K3 接收身体数据并运行控制进程，PC 只负责仿真和网页：
+头显连接 K3，由 K3 接收身体数据并运行控制进程，PC 只负责仿真和网页。直连时 `LOCAL_IP` 填 K3 的 IPv4：
 
 | 设备 | 进程 |
 | --- | --- |
@@ -92,7 +108,7 @@ K3 上（Bianbu 4.0.6）回放一段 48 秒的录制、由 PC 仿真时，跟随
 身体数据短暂中断时，机器人沿用最后一个姿态窗口。中断持续下去，规划器退出，机器人回到待命，
 重新播放“遥操”并站直后才会继续跟随：
 
-- 头显应用切到后台、头显或手柄丢失追踪、头显与 PC Service 断开、`pico_runtime` 退出：约 0.1 秒后退出。
+- 头显应用切到后台、头显或手柄丢失追踪、直连断开或头显与 PC Service 断开、`pico_runtime` 退出：约 0.1 秒后退出。
 - 收不到新的数据（例如网络中断），或身体姿态不再变化：约 0.2 秒后退出。
 
 ## 配置

@@ -67,6 +67,10 @@ class PicoLauncherTest(unittest.TestCase):
             "note": "遥操"})
         self.assertEqual(config.read_bytes(), before)
 
+    def test_direct_connection_arguments_are_forwarded(self):
+        self.start(self.write("g1.yaml"), "--listen", "192.0.2.1", "--peer", "192.0.2.2",
+                   "--device", "PA7", "--legacy-controller-sim")
+
     def test_configurations_do_not_share_a_copy(self):
         copies = {name: self.start(self.write(name, note=name)) for name in ("a.yaml", "b.yaml")}
         for name, copy in copies.items():
