@@ -215,6 +215,10 @@ int main(int argc, char **argv) {
                         throw std::runtime_error("planner request " + s.request.phase + ": " + s.request.message);
                     if (s.planner.phase == "FAILED") throw std::runtime_error("planner failed: " + s.planner.detail);
                     if (s.planner.name != name || s.planner.phase != "RUNNING") return false;
+                    // An action follows a reference, so this start must have received one.
+                    if (!action.empty())
+                        return s.request.sequence == reply.request.sequence && s.request.phase == "completed" &&
+                            s.planner.plan_count > 0;
                     if (split == std::string::npos) return true;
                     // A goal already satisfied in simulation can return to standby before the first chunk.
                     if (!argument.empty() && s.request.sequence == reply.request.sequence + 1 &&
