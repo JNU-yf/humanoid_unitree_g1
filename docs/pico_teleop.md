@@ -62,6 +62,7 @@ output/staging/bin/run_g1.sh --real
 不设置时使用厂商服务。第一次启动“遥操”后头显才能连接，之后 `pico_runtime` 保持运行，再次遥操时不用重连，
 它随 `run_g1.sh` 一起退出。输出在本次启动日志目录的 `pico.log`。已经手动运行 `run_pico_g1.sh` 时不会重复启动；
 它中途退出后，要重新播放“遥操”才会自动启动。
+设置 `G1_PICO_AUTOSTART=no` 可关闭自动启动。
 
 ## 在一台 PC 上运行
 

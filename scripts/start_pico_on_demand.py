@@ -46,13 +46,16 @@ def in_use(address):
 
 
 def selected(connection):
-    """Whether the planner runs, or None if the status is not available."""
+    """Phase of the running planner, "" if it does not run, or None if the status is not available."""
     try:
         status = subprocess.run([str(BIN / "hmi_tui"), "--connection", connection, "--status"],  # noqa: S603
                                 capture_output=True, check=False, text=True, timeout=3)
     except subprocess.TimeoutExpired:
         return None
-    return WAITING.search(status.stdout) is not None if status.returncode == 0 else None
+    if status.returncode != 0:
+        return None
+    running = WAITING.search(status.stdout)
+    return running[1] if running else ""
 
 
 def main():
@@ -69,21 +72,25 @@ def main():
     pico = None
     retry_at = 0.0
     by_hand = None  # Who sends the poses of this run; None between runs.
+    following = False
     try:
         while True:
             if pico is not None and pico.poll() is not None:
                 print(f"pico_runtime 已退出（{pico.returncode}）", flush=True)
                 pico = None
                 retry_at = time.monotonic() + RETRY_S
-            running = selected(connection)
-            if running is False:
+            phase = selected(connection)
+            # Waiting again after RUNNING is a new run, even if the end of the last one was not seen.
+            if phase == "" or (following and phase in ("LOADING", "WARMING")):
                 by_hand = None
-            elif running and by_hand is None:
-                by_hand = pico is None and in_use(address)
-            if running and by_hand is False and pico is None and time.monotonic() >= retry_at:
-                print("已选择遥操，启动 pico_runtime", flush=True)
-                pico = subprocess.Popen([str(BIN / "run_pico_g1.sh"), *arguments],  # noqa: S603
-                                        stdin=subprocess.DEVNULL)
+            if phase is not None:
+                following = phase == "RUNNING"
+            if phase and not by_hand and pico is None and time.monotonic() >= retry_at:
+                by_hand = in_use(address)
+                if not by_hand:
+                    print("已选择遥操，启动 pico_runtime", flush=True)
+                    pico = subprocess.Popen([str(BIN / "run_pico_g1.sh"), *arguments],  # noqa: S603
+                                            stdin=subprocess.DEVNULL)
             time.sleep(0.5)
     finally:
         if pico is not None and pico.poll() is None:

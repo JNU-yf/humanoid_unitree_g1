@@ -35,7 +35,8 @@ signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 if name == "pgrep":
     sys.exit(1)
 if name == "hmi_tui":
-    phase = "WARMING" if (root / "teleop").exists() else "READY"
+    teleop = root / "teleop"
+    phase = (teleop.read_text() or "WARMING") if teleop.exists() else "READY"
     print("robot=g1 state=POWER_OFF online=1 planner=pico_teleop:" + phase)
     sys.exit(0)
 if name == "run_driver_g1.sh":
@@ -66,6 +67,8 @@ elif name == "run_hmi_g1.sh" and case == "hmi_failure":
 elif name == "run_pico_g1.sh":
     with (root / "pico.started").open("a") as started:
         started.write(" ".join(sys.argv[1:]) + "\n")
+    if case == "pico_failure":
+        sys.exit(1)
 elif name == "hmi_gamepad":
     (root / "gamepad.started").touch()
     sys.exit(24)
@@ -217,6 +220,41 @@ class StartupTest(unittest.TestCase):
         time.sleep(1.5)
         (self.root / "teleop").touch()
         self.wait_for(started.exists)
+
+    def test_new_run_is_noticed_without_its_pause(self):
+        started = self.install_pico()
+        teleop = self.root / "teleop"
+        with socket.socket() as manual:
+            manual.bind(("127.0.0.1", self.port))
+            manual.listen()
+            teleop.write_text("RUNNING")
+            self.start("teleop")
+            self.wait_for(self.ready)
+            time.sleep(2)
+        self.assertFalse(started.exists())
+        (self.root / "next").write_text("WARMING")
+        (self.root / "next").replace(teleop)
+        self.wait_for(started.exists)
+
+    def test_retry_leaves_the_port_to_a_manual_start(self):
+        started = self.install_pico()
+        (self.root / "teleop").touch()
+        self.start("pico_failure")
+        self.wait_for(started.exists)
+        with socket.socket() as manual:
+            manual.bind(("127.0.0.1", self.port))
+            manual.listen()
+            time.sleep(7)
+        self.assertEqual(started.read_text(), "\n")
+
+    def test_automatic_start_can_be_switched_off(self):
+        started = self.install_pico()
+        (self.root / "teleop").touch()
+        with mock.patch.dict(os.environ, G1_PICO_AUTOSTART="no"):
+            self.start("teleop")
+        self.wait_for(self.ready)
+        time.sleep(2)
+        self.assertFalse(started.exists())
 
     def test_configuration_without_pico_starts_no_helper(self):
         result = subprocess.run(  # noqa: S603

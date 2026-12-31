@@ -165,7 +165,8 @@ def main(argv=None):
     config_path.write_text(yaml.safe_dump(config, sort_keys=False))
     connection = output / "state/humanoid-operator/g1/connection.json"
     environment = dict(os.environ, SDK_ROOT=str(sdk), G1_CONFIG=str(config_path),
-                       XDG_STATE_HOME=str(output / "state"))
+                       XDG_STATE_HOME=str(output / "state"),
+                       G1_PICO_AUTOSTART="no")  # Only the recording may move the robot.
     print(f"Simulation logs: {output}", flush=True)
     launcher = [str(sdk / "output/staging/bin/run_g1.sh"), "--sim", "--no-tui"]
     if scene_option:

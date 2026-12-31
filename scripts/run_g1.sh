@@ -346,7 +346,8 @@ if [[ -x "$BIN/hmi_gamepad" ]]; then
     GAMEPAD_PID=$!
 fi
 # Starts pico_runtime when the operator starts 遥操. G1_PICO_ARGS holds its arguments, such as --listen and --peer.
-if [[ -x "$BIN/start_pico_on_demand.py" && -x "$BIN/pico_runtime" ]]; then
+# G1_PICO_AUTOSTART=no leaves it to the operator.
+if [[ "${G1_PICO_AUTOSTART:-yes}" != no && -x "$BIN/start_pico_on_demand.py" && -x "$BIN/pico_runtime" ]]; then
     setsid "$BIN/start_pico_on_demand.py" --connection "$CONNECTION" \
         7>&- 9>&- </dev/null > >(
             python3 "$LOG_TOOL" sink --config "$CONFIG" --file "$LOG_DIR/pico.log" 7>&- 9>&-
