@@ -9,6 +9,7 @@ import re
 import shutil
 from pathlib import Path
 import signal
+import socket
 import subprocess
 import tempfile
 import time
@@ -186,14 +187,40 @@ class StartupTest(unittest.TestCase):
         time.sleep(0.3)
         self.assertIsNone(self.process.poll(), "Optional client failure must not terminate core processes")
 
-    def test_selecting_the_teleoperation_starts_pico_once(self):
+    def install_pico(self):
+        """Install the starter and return the file that a started process writes."""
         binary = self.root / "output/staging/bin"
         shutil.copy(PACKAGE / "scripts/start_pico_on_demand.py", binary)
         (binary / "pico_runtime").symlink_to("/bin/true")
         fake = binary / "run_pico_g1.sh"
         fake.write_text(FAKE_RUNTIME, encoding="utf-8")
         fake.chmod(0o755)
-        started = self.root / "pico.started"
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            self.port = probe.getsockname()[1]
+        with self.config.open("a", encoding="utf-8") as config:
+            config.write(f'pico_runtime:\n  action_endpoint: "tcp://127.0.0.1:{self.port}"\n')
+        return self.root / "pico.started"
+
+    def test_pico_started_by_hand_is_not_replaced_during_the_run(self):
+        started = self.install_pico()
+        with socket.socket() as manual:
+            manual.bind(("127.0.0.1", self.port))
+            manual.listen()
+            self.start("teleop")
+            self.wait_for(self.ready)
+            (self.root / "teleop").touch()
+            time.sleep(2)
+        time.sleep(2)
+        self.assertFalse(started.exists())
+        (self.root / "teleop").unlink()
+        time.sleep(1.5)
+        (self.root / "teleop").touch()
+        self.wait_for(started.exists)
+
+    def test_selecting_the_teleoperation_starts_pico_once(self):
+        binary = self.root / "output/staging/bin"
+        started = self.install_pico()
         with mock.patch.dict(os.environ, G1_PICO_ARGS="--listen 192.0.2.1 --peer 192.0.2.2"):
             self.start("teleop")
         self.wait_for(self.ready)
