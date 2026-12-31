@@ -27,8 +27,10 @@ RETRY_S = 5.0
 
 
 def pose_address(config):
-    """Address that pico_runtime binds. Another robot or a test on this machine uses a different one."""
+    """Address that pico_runtime binds, or None without it. Another robot or test here uses a different one."""
     settings = yaml.safe_load(Path(config).read_text(encoding="utf-8"))
+    if "pico_runtime" not in settings:
+        return None
     host, port = settings["pico_runtime"]["action_endpoint"].removeprefix("tcp://").rsplit(":", 1)
     return "" if host == "*" else host, int(port)
 
@@ -58,6 +60,8 @@ def main():
     parser.add_argument("--connection", required=True)
     connection = parser.parse_args().connection
     address = pose_address(os.environ["G1_CONFIG"])
+    if address is None:
+        return
     arguments = shlex.split(os.environ.get("G1_PICO_ARGS", ""))
     for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, lambda *_: sys.exit(0))

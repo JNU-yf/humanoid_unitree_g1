@@ -218,6 +218,12 @@ class StartupTest(unittest.TestCase):
         (self.root / "teleop").touch()
         self.wait_for(started.exists)
 
+    def test_configuration_without_pico_starts_no_helper(self):
+        result = subprocess.run(  # noqa: S603
+            [str(PACKAGE / "scripts/start_pico_on_demand.py"), "--connection", "unused"],
+            env=dict(os.environ, G1_CONFIG=str(self.config)), capture_output=True, check=False, text=True, timeout=5)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
     def test_selecting_the_teleoperation_starts_pico_once(self):
         binary = self.root / "output/staging/bin"
         started = self.install_pico()
